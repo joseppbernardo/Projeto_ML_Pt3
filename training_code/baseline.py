@@ -7,7 +7,7 @@ python baseline.py /caminho/completo/para/o/ficheiro.csv (não está preparado p
 Corre Logistic Regression (softmax) com class_weight="balanced" e C=0.1
 Train + validation = 80%; Test = 20%
 Faz KFold CV com 3 folds (menos do que isso e começam a existir folds sem as classes todas)
-Faz MVI com a seasonal average
+Remove todas as colunas com mais de 50% MV, e no resto faz MVI com a seasonal average
 Faz one-hot encoding para os clusters
 
 '''
@@ -104,7 +104,7 @@ def main():
     seasons_test = seasons.iloc[test_index:].copy()
 
 
-    # Teste inicial: remover colunas com > 75% missing values (calculado no treino)
+    # Teste inicial: remover colunas com > 50% missing values (calculado no treino)
     cols_to_keep = X_train_full.columns[X_train_full.isna().mean() <= 0.50]
     X_train_full = X_train_full[cols_to_keep]
     X_test = X_test[cols_to_keep]
