@@ -5,35 +5,35 @@ Correr com:
 python baseline.py /caminho/completo/para/o/ficheiro.csv (não está preparado para o xlsx, apenas csv)
 
 Corre Logistic Regression (softmax) com class_weight="balanced" e C=0.1
-Train + validation = 80%; Test = 20%
-Faz KFold CV com 3 folds (menos do que isso e começam a existir folds sem as classes todas)
-Remove todas as colunas com mais de 50% MV, e no resto faz MVI com a seasonal average
+Train + validation = 80% das datas; Test = 20%
+Faz validação com TimeSeriesSplit com 3 folds, separados por datas
+Remove as colunas com mais de 50% MV, e no resto faz MVI com a seasonal average
 Faz one-hot encoding para os clusters
-
 '''
 
 import argparse
-import pandas as pd
+import warnings
 from pathlib import Path
 
-from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import KFold
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+from scipy.optimize import OptimizeWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
-    f1_score,
     balanced_accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
     precision_score,
     recall_score,
-    classification_report,
 )
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.preprocessing import StandardScaler
 
-import warnings
-from scipy.optimize import OptimizeWarning
 warnings.filterwarnings("ignore", category=OptimizeWarning)
-
-TRAINING_FOLDER = Path(__file__).resolve().parent
-MAIN_FOLDER = TRAINING_FOLDER.parent
-MODEL_OUTPUT_PATH = MAIN_FOLDER / "best_model"
+warnings.filterwarnings("ignore", message="y_pred contains classes not in y_true")
 
 CLUSTERS_DEFAULT = [0, 1, 2, 3, 4, 5]
 TARGET = "PN"
@@ -45,19 +45,26 @@ def parse_args():
     return parser.parse_args()
 
 
-# Preenche valores em falta com a média sazonal calculada em X_fit usando a coluna "season"
+# Preenche valores em falta com a média sazonal calculada em X_fit
 def fill_seasonal_average(X_fit, seasons_fit, X_target, seasons_target):
-
-    X_out = X_target.copy()
     seasonal_means = X_fit.groupby(seasons_fit).mean()
+    preenchimento = seasonal_means.reindex(seasons_target)
+    preenchimento.index = X_target.index
+    return X_target.fillna(preenchimento).fillna(0.0)
 
-    for col in X_out.columns:
-        if X_out[col].isna().any():
-            col_seasonal = seasons_target.map(seasonal_means[col])
-            fallback = (0.0)
-            X_out[col] = X_out[col].fillna(col_seasonal).fillna(fallback)
 
-    return X_out
+# Tudo o que é aprendido (colunas, médias, escala, modelo) vem só do treino
+def treinar_e_prever(X_tr, y_tr, s_tr, X_va, s_va):
+    cols = X_tr.columns[X_tr.isna().mean() <= 0.50]
+    X_tr, X_va = X_tr[cols], X_va[cols]
+
+    X_va = fill_seasonal_average(X_tr, s_tr, X_va, s_va)
+    X_tr = fill_seasonal_average(X_tr, s_tr, X_tr, s_tr)
+
+    scaler = StandardScaler()
+    clf = LogisticRegression(max_iter=1000, random_state=42, C=0.1, class_weight="balanced")
+    clf.fit(scaler.fit_transform(X_tr), y_tr)
+    return clf.predict(scaler.transform(X_va))
 
 
 def main():
@@ -67,88 +74,69 @@ def main():
     if not csv_path.is_file():
         raise FileNotFoundError(f"Ficheiro CSV não encontrado: {csv_path}")
 
-    # Carregar o ficheiro de dados e tratar das datas (datetime, ordenação e reset dos índices)
     df = pd.read_csv(csv_path)
     df["Date"] = pd.to_datetime(df["Date"], dayfirst=False)
     df = df.sort_values(by="Date", kind="mergesort").reset_index(drop=True)
 
-    # Pd Series com a coluna das estações (para a podermos remover daqui a pouco)
+    datas_linha = df["Date"].copy()
     seasons = df["Season"].astype(str).str.strip()
 
-    # Adicionar o one-hot encoding para os clusters
+    # One-hot encoding dos clusters
     if "spatial_cluster" in df.columns:
         cluster_vals = pd.to_numeric(df["spatial_cluster"])
+        one_hot = pd.DataFrame({f"spatial_cluster_{c}": (cluster_vals == c).astype(float)
+                                for c in CLUSTERS_DEFAULT})
+        df = pd.concat([df.drop(columns=["spatial_cluster"]), one_hot], axis=1)
 
-        for cluster in CLUSTERS_DEFAULT:
-            df[f"spatial_cluster_{cluster}"] = (cluster_vals == cluster).astype(float)
-
-        df = df.drop(columns=["spatial_cluster"])
-
-    # Remover a coluna da data, ano, mês, dia e season (ok porque já foi guardada em "seasons")
     remover_cols = ["Date", "Year", "Day", "Month", "Season"]
     df = df.drop(columns=[c for c in remover_cols if c in df.columns])
 
-    # X = Todas as colunas menos a variável target; y = variável target
     X = df.drop(columns=[TARGET])
-    y = df[TARGET]
+    y = df[TARGET].astype(int)
 
-    # Split temporal: 80% (treino + validação para K-Fold CV) / 20% teste
-    test_index = int(len(df) * 0.8)
+    # Split temporal por datas: 80% para treino e validação, 20% para teste
+    datas = datas_linha.drop_duplicates().to_numpy()
+    datas_train = datas[: int(len(datas) * 0.8)]
+    train = datas_linha.isin(datas_train).to_numpy()
+    test = ~train
 
-    X_train_full = X.iloc[:test_index].copy()
-    y_train_full = y.iloc[:test_index].copy()
-    seasons_train_full = seasons.iloc[:test_index].copy()
-
-    X_test = X.iloc[test_index:].copy()
-    y_test = y.iloc[test_index:].copy()
-    seasons_test = seasons.iloc[test_index:].copy()
-
-
-    # Teste inicial: remover colunas com > 50% missing values (calculado no treino)
-    cols_to_keep = X_train_full.columns[X_train_full.isna().mean() <= 0.50]
-    X_train_full = X_train_full[cols_to_keep]
-    X_test = X_test[cols_to_keep]
-
-    # Preencher missing values no treino e no teste com a seasonal average calculada no treino
-    X_train_proc = fill_seasonal_average(X_train_full, seasons_train_full, X_train_full, seasons_train_full)
-    X_test_proc = fill_seasonal_average(X_train_full, seasons_train_full, X_test, seasons_test)
-
-    # KFold no conjunto de treino com softmax
-    kf = KFold(n_splits=3, shuffle=False)
+    # Validação temporal: treino sempre anterior à validação
     cv_f1_macro = []
     cv_bal_acc = []
 
-    for train_idx, val_idx in kf.split(X_train_proc):
-        X_tr, X_val = X_train_proc.iloc[train_idx], X_train_proc.iloc[val_idx]
-        y_tr, y_val = y_train_full.iloc[train_idx], y_train_full.iloc[val_idx]
+    for i_tr, i_va in TimeSeriesSplit(n_splits=3).split(datas_train):
+        tr = datas_linha.isin(datas_train[i_tr]).to_numpy()
+        va = datas_linha.isin(datas_train[i_va]).to_numpy()
 
-        scaler = StandardScaler()
-        X_tr_scaled = scaler.fit_transform(X_tr)
-        X_val_scaled = scaler.transform(X_val)
+        pred = treinar_e_prever(X[tr], y[tr], seasons[tr], X[va], seasons[va])
+        cv_f1_macro.append(f1_score(y[va], pred, average="macro", zero_division=0))
+        cv_bal_acc.append(balanced_accuracy_score(y[va], pred))
 
-        clf = LogisticRegression(max_iter=1000, random_state=42, C=0.1, class_weight="balanced")
-        clf.fit(X_tr_scaled, y_tr)
+    print("\n--- Validação (TimeSeriesSplit) ---")
+    print("Balanced Accuracy por fold:", [round(float(v), 4) for v in cv_bal_acc])
+    print("Balanced Accuracy média:", round(float(np.mean(cv_bal_acc)), 4))
+    print("F1-macro média:", round(float(np.mean(cv_f1_macro)), 4))
 
-        y_val_pred = clf.predict(X_val_scaled)
-        cv_f1_macro.append(f1_score(y_val, y_val_pred, average="macro", zero_division=0))
-        cv_bal_acc.append(balanced_accuracy_score(y_val, y_val_pred))
-
-    # Treinar modelo final em todo o conjunto de treino (80%) e avaliar no teste (20%)
-    final_scaler = StandardScaler()
-    X_train_scaled = final_scaler.fit_transform(X_train_proc)
-    X_test_scaled = final_scaler.transform(X_test_proc)
-
-    final_model = LogisticRegression(max_iter=1000, random_state=42, C=0.1, class_weight="balanced")
-    final_model.fit(X_train_scaled, y_train_full)
-
-    y_test_pred = final_model.predict(X_test_scaled)
+    # Modelo final treinado nos 80% e avaliado nos 20%
+    y_test = y[test]
+    y_test_pred = treinar_e_prever(X[train], y[train], seasons[train], X[test], seasons[test])
 
     print("\n--- Avaliação no conjunto de teste (20%) ---")
     print("F1-macro:", round(f1_score(y_test, y_test_pred, average="macro", zero_division=0), 4))
     print("Balanced Accuracy:", round(balanced_accuracy_score(y_test, y_test_pred), 4))
     print("Precision (macro):", round(precision_score(y_test, y_test_pred, average="macro", zero_division=0), 4))
     print("Recall (macro):", round(recall_score(y_test, y_test_pred, average="macro", zero_division=0), 4))
+    print("Confusion Matrix:\n", confusion_matrix(y_test, y_test_pred))
     print("\nClassification Report:\n", classification_report(y_test, y_test_pred, zero_division=0))
+
+    plt.figure(figsize=(6, 4))
+    sns.heatmap(confusion_matrix(y_test, y_test_pred), annot=True, fmt="d", cmap="Blues", cbar=True)
+    plt.xlabel("Previsto")
+    plt.ylabel("Real")
+    plt.title("Matriz de Confusão")
+    plt.tight_layout()
+    plt.show()
+
 
 if __name__ == "__main__":
     main()
