@@ -32,6 +32,11 @@ def lag_selection(X):
             if cols:
                 novas[f"{base}_media_{ini}_{fim}"] = X[cols].mean(axis=1)
     return pd.DataFrame(novas, index=X.index)
+
+'''
+def lag_selection(X):
+    cols = [c for c in X.columns if lag_de(c) <= 30]
+    return X[cols] #para usar os lags inteiros'''
 #-----------------------------------------------------------------------------------------------------------------------------------
 
 # Preenche valores em falta com a média sazonal calculada em X_fit usando a coluna "season"

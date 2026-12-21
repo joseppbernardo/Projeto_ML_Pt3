@@ -11,99 +11,99 @@ Threshold,Modelo,MVI,Balanceamento,CV_BAcc,CV_F1,Test_BAcc,Test_F1,Test_Precisio
 0.5,Logistic Regression,mean,undersample,0.3821,0.2151,0.3504,0.3331,0.3517,0.3504
 0.8,Logistic Regression,median,undersample,0.3795,0.2157,0.3443,0.3299,0.3446,0.3443
 0.7,Logistic Regression,median,undersample,0.3795,0.2157,0.3443,0.3299,0.3446,0.3443
-0.5,Decision Tree,mean,undersample,0.3718,0.2371,0.3295,0.3155,0.332,0.3295
-0.5,Decision Tree,median,undersample,0.3718,0.2371,0.3273,0.3129,0.3301,0.3273
-0.5,Decision Tree,knn,undersample,0.3718,0.2372,0.2971,0.2712,0.2985,0.2971
-0.5,Decision Tree,seasonal_average,undersample,0.3718,0.2372,0.3419,0.3224,0.3464,0.3419
+0.5,Random Forest,mean,undersample,0.379,0.2022,0.2615,0.2425,0.2652,0.2615
+0.5,Random Forest,median,undersample,0.3765,0.2008,0.2886,0.271,0.2908,0.2886
+0.7,Random Forest,median,undersample,0.3738,0.194,0.3002,0.2808,0.3007,0.3002
+0.8,Random Forest,median,undersample,0.3738,0.194,0.3002,0.2808,0.3007,0.3002
+0.7,Random Forest,knn,undersample,0.3721,0.1928,0.3263,0.3016,0.3102,0.3263
+0.8,Random Forest,knn,undersample,0.3721,0.1928,0.3263,0.3016,0.3102,0.3263
+0.5,Random Forest,knn,undersample,0.3695,0.2048,0.3514,0.3323,0.3392,0.3514
+0.5,Random Forest,seasonal_average,undersample,0.3612,0.1961,0.3349,0.3114,0.325,0.3349
+0.8,Random Forest,seasonal_average,undersample,0.3587,0.1882,0.3251,0.2996,0.3117,0.3251
+0.7,Random Forest,mean,undersample,0.3587,0.1899,0.3038,0.2777,0.3034,0.3038
+0.7,Random Forest,seasonal_average,undersample,0.3587,0.1882,0.3251,0.2996,0.3117,0.3251
+0.8,Random Forest,mean,undersample,0.3587,0.1899,0.3038,0.2777,0.3034,0.3038
 0.5,SVM,median,undersample,0.3379,0.1893,0.3242,0.32,0.3273,0.3242
 0.7,SVM,median,undersample,0.336,0.1832,0.3196,0.3136,0.3208,0.3196
 0.8,SVM,median,undersample,0.336,0.1832,0.3196,0.3136,0.3208,0.3196
-0.8,Decision Tree,mean,none,0.334,0.2487,0.2995,0.279,0.2731,0.2995
-0.7,Decision Tree,mean,none,0.334,0.2487,0.2995,0.279,0.2731,0.2995
 0.8,SVM,mean,undersample,0.3334,0.1818,0.2941,0.2916,0.305,0.2941
 0.7,SVM,mean,undersample,0.3334,0.1818,0.2941,0.2916,0.305,0.2941
 0.5,SVM,seasonal_average,undersample,0.3198,0.1898,0.3112,0.3077,0.3189,0.3112
-0.8,Decision Tree,mean,smote,0.3183,0.2797,0.3283,0.3028,0.3024,0.3283
-0.7,Decision Tree,mean,smote,0.3183,0.2797,0.3283,0.3028,0.3024,0.3283
-0.7,Logistic Regression,seasonal_average,smote,0.3174,0.2733,0.3658,0.3546,0.3529,0.3658
 0.8,Logistic Regression,seasonal_average,smote,0.3174,0.2733,0.3658,0.3546,0.3529,0.3658
-0.7,Decision Tree,knn,undersample,0.3172,0.1646,0.2733,0.2651,0.2873,0.2733
-0.7,Decision Tree,seasonal_average,undersample,0.3172,0.1646,0.2996,0.2803,0.3051,0.2996
-0.8,Decision Tree,seasonal_average,undersample,0.3172,0.1646,0.2996,0.2803,0.3051,0.2996
-0.8,Decision Tree,knn,undersample,0.3172,0.1646,0.2733,0.2651,0.2873,0.2733
+0.7,Logistic Regression,seasonal_average,smote,0.3174,0.2733,0.3658,0.3546,0.3529,0.3658
 0.5,SVM,mean,undersample,0.313,0.1826,0.3067,0.3028,0.3151,0.3067
-0.7,Decision Tree,median,undersample,0.3119,0.1625,0.2973,0.2782,0.307,0.2973
-0.7,Decision Tree,mean,undersample,0.3119,0.1625,0.2973,0.2776,0.3027,0.2973
-0.8,Decision Tree,median,undersample,0.3119,0.1625,0.2973,0.2782,0.307,0.2973
-0.8,Decision Tree,mean,undersample,0.3119,0.1625,0.2973,0.2776,0.3027,0.2973
+0.8,Random Forest,median,smote,0.3107,0.3106,0.3177,0.2865,0.2952,0.3177
+0.7,Random Forest,median,smote,0.3107,0.3106,0.3177,0.2865,0.2952,0.3177
 0.7,SVM,seasonal_average,undersample,0.309,0.1778,0.2986,0.2962,0.3086,0.2986
 0.8,SVM,seasonal_average,undersample,0.309,0.1778,0.2986,0.2962,0.3086,0.2986
-0.8,Decision Tree,median,smote,0.3088,0.2547,0.3355,0.3122,0.307,0.3355
-0.7,Decision Tree,median,smote,0.3088,0.2547,0.3355,0.3122,0.307,0.3355
-0.7,SVM,knn,undersample,0.308,0.1795,0.282,0.2787,0.2917,0.282
 0.8,SVM,knn,undersample,0.308,0.1795,0.282,0.2787,0.2917,0.282
+0.7,SVM,knn,undersample,0.308,0.1795,0.282,0.2787,0.2917,0.282
 0.5,Logistic Regression,mean,smote,0.3061,0.2775,0.367,0.3599,0.3551,0.367
 0.5,SVM,knn,undersample,0.3048,0.1829,0.2982,0.295,0.3061,0.2982
 0.5,Logistic Regression,seasonal_average,smote,0.3043,0.275,0.363,0.3569,0.353,0.363
 0.5,Logistic Regression,median,smote,0.3027,0.2745,0.3793,0.3681,0.3605,0.3793
-0.8,Decision Tree,median,none,0.3021,0.2345,0.3025,0.2827,0.2826,0.3025
-0.7,Decision Tree,median,none,0.3021,0.2345,0.3025,0.2827,0.2826,0.3025
-0.7,Decision Tree,knn,none,0.3012,0.2338,0.2921,0.2759,0.3321,0.2921
-0.8,Decision Tree,knn,none,0.3012,0.2338,0.2921,0.2759,0.3321,0.2921
 0.5,Logistic Regression,knn,smote,0.3003,0.2723,0.36,0.3527,0.3472,0.36
 0.7,Logistic Regression,knn,smote,0.299,0.2666,0.3698,0.358,0.3542,0.3698
 0.8,Logistic Regression,knn,smote,0.299,0.2666,0.3698,0.358,0.3542,0.3698
-0.5,Decision Tree,mean,none,0.2982,0.2851,0.311,0.3019,0.3803,0.311
-0.8,Logistic Regression,mean,smote,0.2958,0.2732,0.365,0.3533,0.351,0.365
+0.5,Random Forest,knn,smote,0.2967,0.2909,0.329,0.3032,0.3296,0.329
 0.7,Logistic Regression,mean,smote,0.2958,0.2732,0.365,0.3533,0.351,0.365
+0.8,Logistic Regression,mean,smote,0.2958,0.2732,0.365,0.3533,0.351,0.365
 0.5,Logistic Regression,knn,none,0.2949,0.2736,0.3359,0.3153,0.3624,0.3359
 0.7,Logistic Regression,knn,none,0.294,0.2752,0.3444,0.3253,0.4109,0.3444
 0.8,Logistic Regression,knn,none,0.294,0.2752,0.3444,0.3253,0.4109,0.3444
 0.5,Logistic Regression,seasonal_average,none,0.2938,0.2724,0.3359,0.3138,0.3612,0.3359
-0.7,Logistic Regression,median,none,0.2934,0.2744,0.3421,0.3227,0.3841,0.3421
+0.5,Random Forest,mean,smote,0.2935,0.2872,0.3233,0.2925,0.3185,0.3233
 0.8,Logistic Regression,median,none,0.2934,0.2744,0.3421,0.3227,0.3841,0.3421
-0.5,Logistic Regression,median,none,0.2919,0.2712,0.3359,0.316,0.3499,0.3359
-0.7,Logistic Regression,median,smote,0.2919,0.2696,0.3673,0.355,0.3538,0.3673
+0.7,Logistic Regression,median,none,0.2934,0.2744,0.3421,0.3227,0.3841,0.3421
+0.5,Random Forest,median,smote,0.2922,0.2514,0.318,0.2884,0.3282,0.318
 0.8,Logistic Regression,median,smote,0.2919,0.2696,0.3673,0.355,0.3538,0.3673
+0.7,Logistic Regression,median,smote,0.2919,0.2696,0.3673,0.355,0.3538,0.3673
+0.5,Logistic Regression,median,none,0.2919,0.2712,0.3359,0.316,0.3499,0.3359
+0.5,Random Forest,seasonal_average,smote,0.2919,0.285,0.321,0.2908,0.3172,0.321
 0.5,Logistic Regression,mean,none,0.2916,0.2694,0.3336,0.3123,0.3579,0.3336
-0.7,Logistic Regression,mean,none,0.287,0.2676,0.3381,0.3175,0.4005,0.3381
+0.7,Random Forest,mean,smote,0.2884,0.2826,0.3165,0.2878,0.3126,0.3165
+0.8,Random Forest,mean,smote,0.2884,0.2826,0.3165,0.2878,0.3126,0.3165
 0.8,Logistic Regression,mean,none,0.287,0.2676,0.3381,0.3175,0.4005,0.3381
-0.7,Logistic Regression,seasonal_average,none,0.2851,0.2652,0.3381,0.3165,0.3955,0.3381
+0.7,Logistic Regression,mean,none,0.287,0.2676,0.3381,0.3175,0.4005,0.3381
 0.8,Logistic Regression,seasonal_average,none,0.2851,0.2652,0.3381,0.3165,0.3955,0.3381
+0.7,Logistic Regression,seasonal_average,none,0.2851,0.2652,0.3381,0.3165,0.3955,0.3381
 0.5,SVM,median,smote,0.283,0.2616,0.3088,0.2749,0.3244,0.3088
 0.5,SVM,mean,smote,0.2824,0.2612,0.3025,0.2684,0.3302,0.3025
 0.5,SVM,seasonal_average,smote,0.282,0.2606,0.3025,0.2686,0.3265,0.3025
-0.5,Decision Tree,knn,smote,0.2819,0.2517,0.358,0.3264,0.3267,0.358
+0.8,Random Forest,seasonal_average,smote,0.2816,0.2456,0.3548,0.3362,0.3644,0.3548
+0.7,Random Forest,seasonal_average,smote,0.2816,0.2456,0.3548,0.3362,0.3644,0.3548
 0.8,SVM,median,none,0.2812,0.2616,0.3558,0.3344,0.353,0.3558
 0.7,SVM,median,none,0.2812,0.2616,0.3558,0.3344,0.353,0.3558
 0.7,SVM,mean,none,0.2802,0.261,0.3488,0.3218,0.3314,0.3488
 0.8,SVM,mean,none,0.2802,0.261,0.3488,0.3218,0.3314,0.3488
-0.7,SVM,seasonal_average,none,0.2801,0.2618,0.3425,0.3143,0.3198,0.3425
 0.8,SVM,seasonal_average,none,0.2801,0.2618,0.3425,0.3143,0.3198,0.3425
+0.7,SVM,seasonal_average,none,0.2801,0.2618,0.3425,0.3143,0.3198,0.3425
+0.5,Random Forest,seasonal_average,none,0.2799,0.2438,0.25,0.1713,0.1303,0.25
+0.8,Random Forest,knn,none,0.2799,0.2439,0.25,0.1713,0.1303,0.25
 0.5,SVM,mean,none,0.2799,0.2587,0.3315,0.2981,0.3039,0.3315
-0.7,SVM,knn,smote,0.2793,0.2562,0.3113,0.2842,0.3328,0.3113
+0.5,Random Forest,knn,none,0.2799,0.2438,0.25,0.1713,0.1303,0.25
+0.7,Random Forest,mean,none,0.2799,0.2438,0.25,0.1713,0.1303,0.25
+0.5,Random Forest,median,none,0.2799,0.2438,0.25,0.1713,0.1303,0.25
+0.8,Random Forest,mean,none,0.2799,0.2438,0.25,0.1713,0.1303,0.25
+0.7,Random Forest,knn,none,0.2799,0.2439,0.25,0.1713,0.1303,0.25
 0.8,SVM,knn,smote,0.2793,0.2562,0.3113,0.2842,0.3328,0.3113
+0.7,SVM,knn,smote,0.2793,0.2562,0.3113,0.2842,0.3328,0.3113
 0.5,SVM,median,none,0.2788,0.2552,0.3332,0.3018,0.3032,0.3332
-0.8,Decision Tree,seasonal_average,smote,0.2784,0.2605,0.3313,0.3106,0.3132,0.3313
-0.7,Decision Tree,seasonal_average,smote,0.2784,0.2605,0.3313,0.3106,0.3132,0.3313
+0.7,Random Forest,seasonal_average,none,0.2788,0.2433,0.25,0.1713,0.1303,0.25
+0.8,Random Forest,seasonal_average,none,0.2788,0.2433,0.25,0.1713,0.1303,0.25
+0.5,Random Forest,mean,none,0.2778,0.2396,0.25,0.1713,0.1303,0.25
+0.7,Random Forest,median,none,0.2778,0.2396,0.25,0.1713,0.1303,0.25
+0.8,Random Forest,median,none,0.2778,0.2396,0.25,0.1713,0.1303,0.25
 0.5,SVM,knn,smote,0.2778,0.2566,0.3088,0.277,0.3341,0.3088
 0.5,SVM,seasonal_average,none,0.2776,0.2548,0.3167,0.2834,0.286,0.3167
 0.7,SVM,seasonal_average,smote,0.2771,0.2504,0.3175,0.2944,0.3582,0.3175
 0.8,SVM,seasonal_average,smote,0.2771,0.2504,0.3175,0.2944,0.3582,0.3175
-0.7,Decision Tree,knn,smote,0.2762,0.2788,0.2938,0.2815,0.3179,0.2938
-0.8,Decision Tree,knn,smote,0.2762,0.2788,0.2938,0.2815,0.3179,0.2938
 0.8,SVM,median,smote,0.276,0.2491,0.3113,0.2834,0.3272,0.3113
 0.7,SVM,median,smote,0.276,0.2491,0.3113,0.2834,0.3272,0.3113
-0.8,SVM,mean,smote,0.2759,0.2494,0.3158,0.2898,0.3687,0.3158
 0.7,SVM,mean,smote,0.2759,0.2494,0.3158,0.2898,0.3687,0.3158
+0.8,SVM,mean,smote,0.2759,0.2494,0.3158,0.2898,0.3687,0.3158
 0.5,SVM,knn,none,0.2751,0.2546,0.3412,0.3117,0.3086,0.3412
 0.8,SVM,knn,none,0.2745,0.2573,0.363,0.3358,0.3327,0.363
 0.7,SVM,knn,none,0.2745,0.2573,0.363,0.3358,0.3327,0.363
-0.5,Decision Tree,mean,smote,0.2741,0.2801,0.2982,0.2751,0.274,0.2982
-0.5,Decision Tree,median,none,0.2641,0.2648,0.3061,0.2914,0.3288,0.3061
-0.7,Decision Tree,seasonal_average,none,0.2594,0.2459,0.2855,0.2639,0.2628,0.2855
-0.8,Decision Tree,seasonal_average,none,0.2594,0.2459,0.2855,0.2639,0.2628,0.2855
-0.5,Decision Tree,seasonal_average,none,0.2537,0.2293,0.303,0.2908,0.3677,0.303
-0.5,Decision Tree,seasonal_average,smote,0.2452,0.2258,0.3523,0.3289,0.3176,0.3523
-0.5,Decision Tree,median,smote,0.2425,0.223,0.2807,0.2623,0.2673,0.2807
-0.5,Decision Tree,knn,none,0.2312,0.2382,0.3152,0.2932,0.295,0.3152
+0.7,Random Forest,knn,smote,0.2669,0.2516,0.3207,0.2978,0.3915,0.3207
+0.8,Random Forest,knn,smote,0.2669,0.2516,0.3207,0.2978,0.3915,0.3207

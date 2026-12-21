@@ -24,8 +24,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import TimeSeriesSplit
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
-from sklearn.tree import DecisionTreeClassifier
-
+from sklearn.ensemble import RandomForestClassifier
 # Importa as tuas funções do ficheiro onde as guardaste
 from auxiliares import MVI, balance_data, lag_selection, eliminar_col
 
@@ -55,8 +54,8 @@ def criar_modelo(nome_modelo, use_cw):
         return LogisticRegression(max_iter=2000, random_state=42, C=0.5, penalty="l1", solver="liblinear",class_weight=cw)
     elif nome_modelo == "SVM":
         return SVC(kernel="rbf", C=1.0, gamma= 0.1, class_weight=cw, random_state=42)
-    elif nome_modelo == "Decision Tree":
-        return DecisionTreeClassifier(max_depth=15, min_samples_leaf=1, class_weight=cw, random_state=42)
+    elif nome_modelo == "Random Forest":
+        return RandomForestClassifier(n_estimators=100, max_depth=None, min_samples_leaf=1, class_weight=cw, random_state=42)
     else:
         raise ValueError(f"Modelo desconhecido: {nome_modelo}")
 
@@ -102,7 +101,7 @@ def main():
     thresholds = [0.5, 0.7, 0.8]
     mvi_methods = ["mean", "median", "seasonal_average", "knn"]
     bal_methods = ["none", "smote", "undersample"]
-    modelos = ["Logistic Regression", "SVM", "Decision Tree"]
+    modelos = ["Logistic Regression", "SVM", "Random Forest"]
 
     folds = TimeSeriesSplit(n_splits=3)
     resultados = []

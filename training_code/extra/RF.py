@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from scipy.optimize import OptimizeWarning
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     balanced_accuracy_score,
     classification_report,
@@ -17,7 +18,6 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import TimeSeriesSplit
 from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier
 
 from auxiliares import MVI, balance_data, lag_selection, eliminar_col
 
@@ -33,22 +33,25 @@ TARGET = "PN"
 
 DEPTH_OPTIONS = [None, 8, 15]
 LEAF_OPTIONS = [1, 3, 5]
+ESTIMATOR_OPTIONS = [100, 300]
 
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Grid search com Decision Tree, MVI, balanceamento e thresholds."
+        description="Grid search com Random Forest, MVI, balanceamento e thresholds."
     )
     parser.add_argument("data_path", type=Path, help="Caminho para o ficheiro CSV ou Excel.")
     return parser.parse_args()
 
 
-def criar_modelo(max_depth, min_samples_leaf, use_class_weight=False):
+def criar_modelo(n_estimators, max_depth, min_samples_leaf, use_class_weight=False):
     cw = "balanced" if use_class_weight else None
-    return DecisionTreeClassifier(
+    return RandomForestClassifier(
+        n_estimators=n_estimators,
         max_depth=max_depth,
         min_samples_leaf=min_samples_leaf,
         class_weight=cw,
+        n_jobs=-1,
         random_state=42,
     )
 
@@ -96,7 +99,8 @@ def main():
     mvi_methods = ["mean", "median", "seasonal_average", "knn"]
     bal_methods = ["none", "smote", "undersample"]
     modelos = [
-        (f"DT (max_depth={d}, min_samples_leaf={l})", d, l)
+        (f"RF (n={n}, max_depth={d}, min_samples_leaf={l})", n, d, l)
+        for n in ESTIMATOR_OPTIONS
         for d in DEPTH_OPTIONS
         for l in LEAF_OPTIONS
     ]
@@ -117,7 +121,7 @@ def main():
 
         for mvi_method in mvi_methods:
             for bal_method in bal_methods:
-                for nome_modelo, max_depth, min_samples_leaf in modelos:
+                for nome_modelo, n_estimators, max_depth, min_samples_leaf in modelos:
                     cv_bacc = []
                     cv_f1 = []
 
@@ -136,7 +140,7 @@ def main():
                             X_tr_scaled, y_tr, bal_method
                         )
 
-                        clf = criar_modelo(max_depth, min_samples_leaf, use_cw)
+                        clf = criar_modelo(n_estimators, max_depth, min_samples_leaf, use_cw)
                         clf.fit(X_tr_bal, y_tr_bal)
 
                         y_val_pred = clf.predict(X_val_scaled)
@@ -157,7 +161,9 @@ def main():
                         X_train_scaled, y_train_full, bal_method
                     )
 
-                    final_model = criar_modelo(max_depth, min_samples_leaf, use_cw_final)
+                    final_model = criar_modelo(
+                        n_estimators, max_depth, min_samples_leaf, use_cw_final
+                    )
                     final_model.fit(X_train_bal, y_train_bal)
                     y_test_pred = final_model.predict(X_test_scaled)
 
@@ -188,13 +194,13 @@ def main():
                         melhor_config = (i, nome_modelo, mvi_method, bal_method)
                         melhor_y_pred = y_test_pred
 
-    # Guardar tabela ordenada por CV_BAcc (fora do loop for i)
+    # Guardar tabela ordenada por CV_BAcc
     df_res = (
         pd.DataFrame(resultados)
         .sort_values(by="CV_BAcc", ascending=False)
         .reset_index(drop=True)
     )
-    df_res.to_csv(PLOTS_FOLDER / "resultados_grid_search_dt.csv", index=False)
+    df_res.to_csv(PLOTS_FOLDER / "resultados_grid_search_rf.csv", index=False)
 
     print("\n--- Top 10 Combinações (por CV Balanced Accuracy) ---")
     print(df_res.head(10).to_string(index=False))
@@ -218,7 +224,7 @@ def main():
         f"MVI: {mvi_method} | Bal: {bal_method}"
     )
     plt.tight_layout()
-    plt.savefig(PLOTS_FOLDER / "melhor_matriz_confusao_dt.png", dpi=150)
+    plt.savefig(PLOTS_FOLDER / "melhor_matriz_confusao_rf.png", dpi=150)
     plt.show()
 
 
