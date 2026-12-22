@@ -31,7 +31,7 @@ PLOTS_FOLDER.mkdir(parents=True, exist_ok=True)
 CLUSTERS_DEFAULT = [0, 1, 2, 3, 4, 5]
 TARGET = "PN"
 
-C_OPTIONS = [0.4, 0.5, 0.6, 0.7, 0.8]
+C_OPTIONS = [0.006, 0.01, 0.1, 0.5]
 PENALTY_OPTIONS = ["l1", "l2"]
 
 
@@ -48,7 +48,7 @@ def criar_modelo(c, p, use_class_weight=False):
     return LogisticRegression(
         C=c,
         penalty=p,
-        solver="liblinear",
+        solver="liblinear" if p == "l1" else "lbfgs",
         class_weight=cw,
         random_state=42,
         max_iter=1000,
@@ -95,8 +95,8 @@ def main():
     y_test = y.iloc[test_index:].copy()
 
     thresholds = [0.5, 0.7, 0.8]
-    mvi_methods = ["mean"]
-    bal_methods = ["undersample"]
+    mvi_methods = ["mean", "median", "seasonal_average", "knn"]
+    bal_methods = ["None"]
     modelos = [
         (f"LogReg (C={c}, pen={p})", c, p)
         for c in C_OPTIONS
@@ -112,10 +112,12 @@ def main():
     total = len(thresholds) * len(mvi_methods) * len(bal_methods) * len(modelos)
     print(f"\nA correr {total} combinações...\n")
 
+    X_medias = lag_selection(X)  # médias primeiro, com todos os lags
+
     for i in thresholds:
-        cols_to_keep = eliminar_col(X_train_full, tr, i)
-        X_train_i = lag_selection(X_train_full[cols_to_keep])
-        X_test_i = lag_selection(X_test[cols_to_keep])
+        cols_to_keep = eliminar_col(X_medias, tr, i)
+        X_train_i = X_medias.iloc[tr][cols_to_keep]
+        X_test_i = X_medias.iloc[test_index:][cols_to_keep]
 
         for mvi_method in mvi_methods:
             for bal_method in bal_methods:
@@ -124,8 +126,10 @@ def main():
                     cv_f1 = []
 
                     for train_idx, val_idx in folds.split(X_train_i):
-                        X_tr = X_train_i.iloc[train_idx]
-                        X_val = X_train_i.iloc[val_idx]
+                        tr_fold = slice(None, len(train_idx))
+                        cols_fold = eliminar_col(X_medias, tr_fold, i)
+                        X_tr = X_medias.iloc[train_idx][cols_fold]
+                        X_val = X_medias.iloc[val_idx][cols_fold]
                         y_tr = y_train_full.iloc[train_idx]
                         y_val = y_train_full.iloc[val_idx]
 
