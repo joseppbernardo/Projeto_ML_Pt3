@@ -76,7 +76,7 @@ for base in bases:
 candidatas["médias por janela"] = pd.DataFrame(novas)
 
 classificadores = {
-    "Logistic Regression": lambda: LogisticRegression(max_iter=5000, C=0.1, class_weight="balanced"),
+    "Logistic Regression": lambda: LogisticRegression(max_iter=5000, C=0.76,  penalty="l1", solver="liblinear", class_weight="balanced"),
 }
 
 
