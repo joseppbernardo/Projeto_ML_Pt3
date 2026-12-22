@@ -1,6 +1,9 @@
 
-''' correr: python training_code/model_search.py classification_task2_train.xlsx
-Aplica a mesma lógica do parte do projeto anterior, fazendo uma grid search com os 
+'''
+python training_code/model_search.py classification_task2_train.xlsx
+
+Testes dos diferentes modelos
+
 '''
 import argparse
 import warnings
@@ -25,7 +28,7 @@ from sklearn.model_selection import TimeSeriesSplit
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 from sklearn.ensemble import RandomForestClassifier
-# Importa as tuas funções do ficheiro onde as guardaste
+
 from auxiliares import MVI, balance_data, lag_selection, eliminar_col
 
 warnings.filterwarnings("ignore", category=OptimizeWarning)
@@ -51,7 +54,7 @@ def criar_modelo(nome_modelo, use_cw):
     cw = "balanced" if use_cw else None
 
     if nome_modelo == "Logistic Regression":
-        return LogisticRegression(max_iter=2000, random_state=42, C=0.5, penalty="l1", solver="liblinear",class_weight=cw)
+        return LogisticRegression(max_iter=2000, random_state=42, C=0.76, penalty="l1", solver="liblinear",class_weight=cw)
     elif nome_modelo == "SVM":
         return SVC(kernel="rbf", C=1.0, gamma= 0.1, class_weight=cw, random_state=42)
     elif nome_modelo == "Random Forest":
@@ -60,7 +63,8 @@ def criar_modelo(nome_modelo, use_cw):
         raise ValueError(f"Modelo desconhecido: {nome_modelo}")
 
 def main():
-    # leitura e definição dos paths para correr - pode ser o csv ou o excel
+
+    # Leitura e definição dos paths para correr - pode ser o csv ou o excel
     args = parse_args()
     data_path = args.data_path.expanduser().resolve()
 
@@ -74,6 +78,9 @@ def main():
 
     df["Date"] = pd.to_datetime(df["Date"], dayfirst=False)
     df = df.sort_values(by="Date", kind="mergesort").reset_index(drop=True)
+    angulo = 2 * np.pi * (df["Date"].dt.dayofyear - 1) / 365.25
+    df["epoca_sin"] = np.sin(angulo)
+    df["epoca_cos"] = np.cos(angulo)
 
     # One-hot encoding dos clusters
     if "spatial_cluster" in df.columns:
@@ -98,10 +105,10 @@ def main():
     X_test = X.iloc[test_index:].copy()
     y_test = y.iloc[test_index:].copy()
 
-    thresholds = [0.5, 0.7, 0.8]
+    thresholds = [0.8]
     mvi_methods = ["mean", "median", "seasonal_average", "knn"]
-    bal_methods = ["none", "smote", "undersample"]
-    modelos = ["Logistic Regression", "SVM", "Random Forest"]
+    bal_methods = ["undersample"]
+    modelos = ["Logistic Regression"]
 
     folds = TimeSeriesSplit(n_splits=3)
     resultados = []

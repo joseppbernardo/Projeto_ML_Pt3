@@ -31,7 +31,7 @@ PLOTS_FOLDER.mkdir(parents=True, exist_ok=True)
 CLUSTERS_DEFAULT = [0, 1, 2, 3, 4, 5]
 TARGET = "PN"
 
-C_OPTIONS = [0.01, 0.05, 0.1, 0.5]
+C_OPTIONS = [0.4, 0.5, 0.6, 0.7, 0.8]
 PENALTY_OPTIONS = ["l1", "l2"]
 
 
@@ -95,8 +95,8 @@ def main():
     y_test = y.iloc[test_index:].copy()
 
     thresholds = [0.5, 0.7, 0.8]
-    mvi_methods = ["mean", "median", "seasonal_average", "knn"]
-    bal_methods = ["none", "smote", "undersample"]
+    mvi_methods = ["mean"]
+    bal_methods = ["undersample"]
     modelos = [
         (f"LogReg (C={c}, pen={p})", c, p)
         for c in C_OPTIONS
