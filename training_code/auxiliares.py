@@ -10,14 +10,13 @@ warnings.filterwarnings("ignore", category=OptimizeWarning)
 
 
 
-#Para eliminar colunas com x porcento de missing values ------------------------------------------------------
+# Para eliminar colunas com x porcento de missing values
 def eliminar_col(df, tr, max_missing):
     cols = df.columns[df[tr].isna().mean() <= max_missing]
     return cols
-#--------------------------------------------------------------------------------
 
 
-#--------Para fazer uma média por janelas de lags + o lag 0 de cada variável usada----------------------------------------------------------------
+# Para fazer uma média por janelas de lags + o lag 0 de cada variável usada
 def lag_de(col):
     m = re.search(r"_lag_?(\d+)$", col)
     return int(m.group(1)) if m else 0
@@ -36,8 +35,8 @@ def lag_selection(X):
 '''
 def lag_selection(X):
     cols = [c for c in X.columns if lag_de(c) <= 30]
-    return X[cols] #para usar os lags inteiros'''
-#-----------------------------------------------------------------------------------------------------------------------------------
+    return X[cols] # para usar os lags inteiros'''
+
 
 # Preenche valores em falta com a média sazonal calculada em X_fit usando a coluna "season"
 def fill_seasonal_average(X_fit, seasons_fit, X_target, seasons_target):
@@ -119,18 +118,3 @@ def MVI(X_train, X_validation, mvi_method, scaler, df):
 
         # Testar opções de balancing
         return X_train_scaled, X_validation_scaled
-
-
-
-def balance_data(X_train_scaled, y_train, bal_method, random_state=42):
-    rng = np.random.default_rng(random_state)
-    
-    # Garantir que os inputs são arrays NumPy
-    X = np.asarray(X_train_scaled)
-    y = np.asarray(y_train)
-    
-    classes, counts = np.unique(y, return_counts=True)
-    if bal_method =='None':
-        return X, y, True  # Retorna os dados originais e indica que class_weight deve ser usado
-
-   
