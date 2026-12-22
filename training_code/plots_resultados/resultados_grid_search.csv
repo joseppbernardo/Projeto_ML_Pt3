@@ -1,2 +1,0 @@
-Threshold,Modelo,MVI,Balanceamento,CV_BAcc,CV_F1,Test_BAcc,Test_F1,Test_Precision,Test_Recall
-0.8,Logistic Regression,seasonal_average,undersample,0.4198,0.2155,0.3804,0.3612,0.3726,0.3804
