@@ -92,22 +92,19 @@ def main():
     X = df_modelo.drop(columns=[TARGET])
     y = df_modelo[TARGET].astype(int)
 
-    # Split temporal por anos: 2013-2019 treino+validação / 2020 teste final
+    # Split temporal: até 2019 treino+validação / 2020 teste final
     anos = df["Date"].dt.year
-    mask_train_full = anos.between(2013, 2019)
-    mask_test = anos == 2020
+    test_index = int((anos < 2020).sum())  # o df está ordenado por data
+    X_train_full = X.iloc[:test_index].copy()
+    y_train_full = y.iloc[:test_index].copy()
+    X_test = X.loc[anos == 2020].copy()
+    y_test = y.loc[anos == 2020].copy()
 
-    X_train_full = X.loc[mask_train_full].copy()
-    y_train_full = y.loc[mask_train_full].copy()
-    X_test = X.loc[mask_test].copy()
-    y_test = y.loc[mask_test].copy()
-
-    # Validação em janela expansiva: 2013-2017 -> val 2018, 2013-2018 -> val 2019
-    anos_train = anos.loc[mask_train_full].reset_index(drop=True)
-    anos_unicos = sorted(anos_train.unique())
+    # Janela expansiva: <=2017 -> val 2018, <=2018 -> val 2019
+    anos_train = anos.iloc[:test_index].reset_index(drop=True)
     folds_anuais = [
         (np.where(anos_train < ano_val)[0], np.where(anos_train == ano_val)[0])
-        for ano_val in anos_unicos[5:]
+        for ano_val in [2018, 2019]
     ]
 
     # Parâmetros fixos
@@ -134,7 +131,7 @@ def main():
         X_tr_bal, y_tr_bal, use_cw = balance_data(X_tr_scaled, y_tr, bal_method)
 
         class_weight = "balanced" if use_cw else None
-        clf = LogisticRegression(max_iter=1000, random_state=42, C=0.5, penalty="l1", solver="liblinear", class_weight=class_weight)
+        clf = LogisticRegression(max_iter=1000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight)
         clf.fit(X_tr_bal, y_tr_bal)
 
         y_val_pred = clf.predict(X_val_scaled)
@@ -144,19 +141,19 @@ def main():
     mean_cv_bacc = float(np.mean(cv_bacc))
     mean_cv_f1 = float(np.mean(cv_f1))
 
-    # Colunas para o modelo de teste: escolhidas com todo o 2013-2019
+    # Colunas para o modelo de teste: escolhidas com tudo até 2019
     tr = slice(None, len(X_train_full))
     cols_to_keep = eliminar_col(X_train_full, tr, threshold)
     X_train_i = lag_selection(X_train_full[cols_to_keep])
     X_test_i = lag_selection(X_test[cols_to_keep])
 
-    # Treino final em 2013-2019 e avaliação em 2020
+    # Treino final até 2019 e avaliação em 2020
     final_scaler = StandardScaler()
     X_train_scaled, X_test_scaled = MVI(X_train_i, X_test_i, mvi_method, final_scaler, df_com_season)
     X_train_bal, y_train_bal, use_cw_final = balance_data(X_train_scaled, y_train_full, bal_method)
 
     class_weight = "balanced" if use_cw_final else None
-    final_model = LogisticRegression(max_iter=1000, random_state=42, C=0.76, penalty="l1", solver="liblinear", class_weight=class_weight)
+    final_model = LogisticRegression(max_iter=1000, random_state=42, C=0.5, penalty="l1", solver="liblinear", class_weight=class_weight)
     final_model.fit(X_train_bal, y_train_bal)
     y_test_pred = final_model.predict(X_test_scaled)
 
@@ -195,7 +192,7 @@ def main():
     X_full_bal, y_full_bal, use_cw_deploy = balance_data(X_full_scaled, y, bal_method)
 
     class_weight = "balanced" if use_cw_deploy else None
-    deploy_model = LogisticRegression(max_iter=2000, random_state=42, C=0.76, penalty="l1", solver="liblinear", class_weight=class_weight)
+    deploy_model = LogisticRegression(max_iter=2000, random_state=42, C=0.5, penalty="l1", solver="liblinear", class_weight=class_weight)
     deploy_model.fit(X_full_bal, y_full_bal)
 
     # Guardar o nomes das colunas cujos lags foram usados
