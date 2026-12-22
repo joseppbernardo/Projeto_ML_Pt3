@@ -6,7 +6,6 @@ a q tem melhor resultado na validação - acabou por ser a média por janela
    correr no termminal: python training_code/lags_selection.py classification_task2_train.xlsx
 """
 from pathlib import Path
-import re
 import sys
 import warnings
 
@@ -21,6 +20,8 @@ from scipy.optimize import OptimizeWarning
 warnings.filterwarnings("ignore", message="y_pred contains classes not in y_true")
 warnings.filterwarnings("ignore", category=pd.errors.PerformanceWarning)
 warnings.filterwarnings("ignore", category=OptimizeWarning)
+from auxiliares import fill_seasonal_average, lag_de, lag_selection
+
 CLUSTERS_DEFAULT = [0, 1, 2, 3, 4, 5]
 
 pasta_plots = Path(__file__).resolve().parent / "plots_lags"
@@ -47,30 +48,13 @@ X = df.drop(columns=["PN", "Date", "Year", "Day", "Month", "Season"], errors="ig
 
 
 # Preenche valores em falta com a média sazonal calculada em X_fit
-def fill_seasonal_average(X_fit, seasons_fit, X_target, seasons_target):
-    seasonal_means = X_fit.groupby(seasons_fit).mean()
-    preenchimento = seasonal_means.reindex(seasons_target)
-    preenchimento.index = X_target.index
-    return X_target.fillna(preenchimento).fillna(0.0)
-
-
-def lag_de(col):
-    m = re.search(r"_lag_?(\d+)$", col)
-    return int(m.group(1)) if m else 0
 
 
 # Candidatas: lags até K, e lag0 + médias por janela
 candidatas = {f"lags 0..{k}": X[[c for c in X.columns if lag_de(c) <= k]]
               for k in [0, 3, 7, 14, 30, 45]}
-novas = {c: X[c] for c in X.columns if lag_de(c) == 0}
-bases = sorted({re.sub(r"_lag_?\d+$", "", c) for c in X.columns if "_lag" in c})
-for base in bases:
-    for ini, fim in [(1, 7), (8, 14), (15, 30), (31, 45)]:
-        cols = [c for c in X.columns
-                if re.fullmatch(re.escape(base) + r"_lag_?\d+", c) and ini <= lag_de(c) <= fim]
-        if cols:
-            novas[f"{base}_media_{ini}_{fim}"] = X[cols].mean(axis=1)
-candidatas["médias por janela"] = pd.DataFrame(novas)
+
+candidatas["médias por janela"] = lag_selection(X)
 
 classificadores = {
     "Logistic Regression": lambda: LogisticRegression(max_iter=5000, C=0.006,  penalty="l2", class_weight="balanced"),

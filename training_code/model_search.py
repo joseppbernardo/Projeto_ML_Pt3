@@ -37,7 +37,7 @@ MVI_METHODS = ["mean",  "seasonal_average", "knn"]
 
 MODELOS = [
     ("LogReg (C=0.006, pen=l2)", MVI_METHODS, LogisticRegression(C=0.006, penalty="l2", solver="lbfgs", class_weight="balanced", random_state=42, max_iter=2000)),
-    ("SVM (C=10, gamma=0.01)", MVI_METHODS, SVC(C=10, gamma=0.01, kernel="rbf", class_weight="balanced", random_state=42, max_iter=-1)),
+    ("SVM (C=10, gamma=0.01)", MVI_METHODS, SVC(C=1, gamma=0.001, kernel="rbf", class_weight="balanced", random_state=42, max_iter=-1)),
     ("HGB (lr=0.05, iter=200, depth=None)", [None], HistGradientBoostingClassifier(learning_rate=0.05, max_iter=200, max_depth=None, class_weight="balanced", random_state=42)),
     ("RF (n=200, depth=10)", MVI_METHODS, RandomForestClassifier(n_estimators=200, max_depth=10, class_weight="balanced", random_state=42, n_jobs=-1)),
 ]
@@ -65,10 +65,10 @@ def main():
 
     df["Date"] = pd.to_datetime(df["Date"], dayfirst=False)
     df = df.sort_values(by="Date", kind="mergesort").reset_index(drop=True)
-
+    #adição do seno como feature
     angulo = 2 * np.pi * (df["Date"].dt.dayofyear - 1) / 365.25
     df["epoca_sin"] = np.sin(angulo)
-
+    #one hot encoding dos clusters
     if "spatial_cluster" in df.columns:
         cluster_vals = pd.to_numeric(df["spatial_cluster"])
         for cluster in CLUSTERS_DEFAULT:
@@ -84,6 +84,7 @@ def main():
     y = df_modelo[TARGET].astype(int)
     classes_globais = np.sort(y.unique())
 
+    #definiçºao de folds anuais p a validação cruzada, é utilizada uma janela expansiva, 2020 fica para teste apenas
     anos = df["Date"].dt.year
     print(pd.crosstab(anos, y))
     test_index = int((anos < 2020).sum())
@@ -91,9 +92,11 @@ def main():
     y_train_full = y.iloc[tr].copy()
     y_test = y.loc[anos == 2020].copy()
 
+    #são testados 3 percentagens de threshold para eliminar colunas com x% de missing values
     thresholds = [0.5, 0.7, 0.8]
     bal_methods = ["None"]
 
+    #definição da janela expansora
     anos_train = anos.iloc[:test_index].reset_index(drop=True)
     folds_anuais = [
         (np.where(anos_train < ano_val)[0], np.where(anos_train == ano_val)[0])
@@ -108,10 +111,11 @@ def main():
     total = len(thresholds) * len(bal_methods) * sum(len(mvis) for _, mvis, _ in MODELOS)
     print(f"\nA correr {total} combinações...\n")
 
+    #são calculadas janelas de média com os lags, antes de os remover no loop
     X_medias = lag_selection(X)  # médias primeiro, com todos os lags
 
     for i in thresholds:
-        cols_to_keep = eliminar_col(X_medias, tr, i)
+        cols_to_keep = eliminar_col(X_medias, tr, i) #função q elimina as colunas q contenham a cima de i% de missing values
         X_train_i = X_medias.iloc[tr][cols_to_keep]
         X_test_i = X_medias.loc[anos == 2020][cols_to_keep]
 
