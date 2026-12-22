@@ -134,7 +134,7 @@ def main():
 
         class_weight = "balanced" if use_cw else None
         clf = LogisticRegression(
-            max_iter=1000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight
+            max_iter=2000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight
         )
         clf.fit(X_tr_bal, y_tr_bal)
 
@@ -158,7 +158,7 @@ def main():
 
     class_weight = "balanced" if use_cw_final else None
     final_model = LogisticRegression(
-        max_iter=1000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight
+        max_iter=2000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight
     )
     final_model.fit(X_train_bal, y_train_bal)
     y_test_pred = final_model.predict(X_test_scaled)

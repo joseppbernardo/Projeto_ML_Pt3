@@ -50,10 +50,10 @@ def criar_modelo(c, p, use_class_weight=False):
     return LogisticRegression(
         C=c,
         penalty=p,
-        solver="liblinear",
+        solver="liblinear" if p == "l1" else "lbfgs",
         class_weight=cw,
         random_state=42,
-        max_iter=10000,
+        max_iter=2000,
     )
 
 
@@ -149,6 +149,9 @@ def main():
     df["Date"] = pd.to_datetime(df["Date"], dayfirst=False)
     df = df.sort_values(by="Date", kind="mergesort").reset_index(drop=True)
 
+    angulo = 2 * np.pi * (df["Date"].dt.dayofyear - 1) / 365.25
+    df["epoca_sin"] = np.sin(angulo)
+
     if "spatial_cluster" in df.columns:
         cluster_vals = pd.to_numeric(df["spatial_cluster"])
         for cluster in CLUSTERS_DEFAULT:
@@ -197,10 +200,12 @@ def main():
     total = len(thresholds) * len(mvi_methods) * len(bal_methods) * len(modelos)
     print(f"\nA correr {total} combinações...\n")
 
+    X_medias = lag_selection(X)  # médias primeiro, com todos os lags
+
     for i in thresholds:
-        cols_to_keep = eliminar_col(X_train_full, tr, i)
-        X_train_i = lag_selection(X_train_full[cols_to_keep])
-        X_test_i = lag_selection(X_test[cols_to_keep])
+        cols_to_keep = eliminar_col(X_medias, tr, i)
+        X_train_i = X_medias.iloc[tr][cols_to_keep]
+        X_test_i = X_medias.loc[anos == 2020][cols_to_keep]
 
         for mvi_method in mvi_methods:
             for bal_method in bal_methods:
@@ -212,12 +217,10 @@ def main():
 
                     for train_idx, val_idx in folds_anuais:
                         # Seleção de colunas apenas com o treino deste fold
-                        cols_fold = eliminar_col(
-                            X_train_full.iloc[train_idx], slice(None), i
-                        )
-                        X_fold = lag_selection(X_train_full[cols_fold])
-                        X_tr = X_fold.iloc[train_idx]
-                        X_val = X_fold.iloc[val_idx]
+                        tr_fold = slice(None, len(train_idx))
+                        cols_fold = eliminar_col(X_medias, tr_fold, i)
+                        X_tr = X_medias.iloc[train_idx][cols_fold]
+                        X_val = X_medias.iloc[val_idx][cols_fold]
                         y_tr = y_train_full.iloc[train_idx]
                         y_val = y_train_full.iloc[val_idx]
 
