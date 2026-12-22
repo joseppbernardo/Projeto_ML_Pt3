@@ -1,0 +1,19 @@
+Threshold,Modelo,MVI,Balanceamento,CV_BAcc,CV_F1,Test_BAcc,Test_F1,Test_Precision,Test_Recall
+0.7,"LogReg (C=0.006, pen=l2)",seasonal_average,None,0.4778,0.3905,0.4272,0.3887,0.3775,0.4272
+0.5,"LogReg (C=0.006, pen=l2)",seasonal_average,None,0.4778,0.3905,0.4272,0.3887,0.3775,0.4272
+0.8,"LogReg (C=0.006, pen=l2)",seasonal_average,None,0.4778,0.3905,0.4272,0.3887,0.3775,0.4272
+0.5,"LogReg (C=0.006, pen=l2)",mean,None,0.4587,0.3685,0.42,0.3821,0.3693,0.42
+0.8,"LogReg (C=0.006, pen=l2)",mean,None,0.4587,0.3685,0.42,0.3821,0.3693,0.42
+0.7,"LogReg (C=0.006, pen=l2)",mean,None,0.4587,0.3685,0.42,0.3821,0.3693,0.42
+0.7,"LogReg (C=0.006, pen=l2)",median,None,0.3305,0.3346,0.4148,0.3748,0.36,0.4148
+0.8,"LogReg (C=0.006, pen=l2)",median,None,0.3305,0.3346,0.4148,0.3748,0.36,0.4148
+0.5,"LogReg (C=0.006, pen=l2)",median,None,0.3305,0.3346,0.4148,0.3748,0.36,0.4148
+0.8,"LogReg (C=0.006, pen=l1)",median,None,0.25,0.2061,0.25,0.152,0.1092,0.25
+0.5,"LogReg (C=0.006, pen=l1)",median,None,0.25,0.2061,0.25,0.152,0.1092,0.25
+0.7,"LogReg (C=0.006, pen=l1)",median,None,0.25,0.2061,0.25,0.152,0.1092,0.25
+0.8,"LogReg (C=0.006, pen=l1)",seasonal_average,None,0.232,0.1975,0.25,0.152,0.1092,0.25
+0.5,"LogReg (C=0.006, pen=l1)",seasonal_average,None,0.232,0.1975,0.25,0.152,0.1092,0.25
+0.7,"LogReg (C=0.006, pen=l1)",seasonal_average,None,0.232,0.1975,0.25,0.152,0.1092,0.25
+0.5,"LogReg (C=0.006, pen=l1)",mean,None,0.2267,0.1945,0.25,0.152,0.1092,0.25
+0.7,"LogReg (C=0.006, pen=l1)",mean,None,0.2267,0.1945,0.25,0.152,0.1092,0.25
+0.8,"LogReg (C=0.006, pen=l1)",mean,None,0.2267,0.1945,0.25,0.152,0.1092,0.25
