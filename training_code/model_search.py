@@ -39,7 +39,7 @@ MODELOS = [
     ("LogReg (C=0.006, pen=l2)", MVI_METHODS, LogisticRegression(C=0.006, penalty="l2", solver="lbfgs", class_weight="balanced", random_state=42, max_iter=2000)),
     ("SVM (C=10, gamma=0.01)", MVI_METHODS, SVC(C=1, gamma=0.001, kernel="rbf", class_weight="balanced", random_state=42, max_iter=-1)),
     ("HGB (lr=0.05, iter=200, depth=None)", [None], HistGradientBoostingClassifier(learning_rate=0.05, max_iter=200, max_depth=None, class_weight="balanced", random_state=42)),
-    ("RF (n=200, depth=10)", MVI_METHODS, RandomForestClassifier(n_estimators=200, max_depth=10, class_weight="balanced", random_state=42, n_jobs=-1)),
+    ("RF (n=200, depth=10)", MVI_METHODS, RandomForestClassifier(n_estimators=300, max_depth=8,min_samples_leaf=5, class_weight="balanced", random_state=42, n_jobs=-1)),
 ]
 
 
