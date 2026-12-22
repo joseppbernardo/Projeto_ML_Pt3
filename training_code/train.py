@@ -4,7 +4,6 @@ python training_code/train.py classification_task2_train.csv (ou .xlsx)
 Treino e avaliação do Logistic Regression final, com todos os parâmetros fixos,
 que vêm do estudo realizado no ficheiro model_search.py, seguido de retreino
 em 100% dos dados e exportação para model.pkl.
-
 '''
 
 import argparse
@@ -51,7 +50,10 @@ def especificacao_lags(cols):
     bases = sorted({re.sub(r"_lag_?\d+$", "", c) for c in cols if "_lag" in c})
     for base in bases:
         for ini, fim in JANELAS:
-            fontes = [c for c in cols if re.fullmatch(re.escape(base) + r"_lag_?\d+", c) and ini <= lag_de(c) <= fim]
+            fontes = [
+                c for c in cols
+                if re.fullmatch(re.escape(base) + r"_lag_?\d+", c) and ini <= lag_de(c) <= fim
+            ]
             if fontes:
                 spec[f"{base}_media_{ini}_{fim}"] = fontes
     return spec
@@ -97,7 +99,6 @@ def main():
     test_index = int((anos < 2020).sum())  # o df está ordenado por data
     X_train_full = X.iloc[:test_index].copy()
     y_train_full = y.iloc[:test_index].copy()
-    X_test = X.loc[anos == 2020].copy()
     y_test = y.loc[anos == 2020].copy()
 
     # Janela expansiva: <=2017 -> val 2018, <=2018 -> val 2019
@@ -115,14 +116,15 @@ def main():
 
     cv_bacc = []
     cv_f1 = []
+    X_medias = lag_selection(X)  # médias primeiro, com todos os lags
 
     # Colunas escolhidas só com o treino de cada fold
     for train_idx, val_idx in folds_anuais:
         tr_fold = slice(None, len(train_idx))  # o treino são sempre as primeiras linhas
-        cols_fold = eliminar_col(X_train_full, tr_fold, threshold)
 
-        X_tr = lag_selection(X_train_full.iloc[train_idx][cols_fold])
-        X_val = lag_selection(X_train_full.iloc[val_idx][cols_fold])
+        cols_fold = eliminar_col(X_medias, tr_fold, threshold)
+        X_tr = X_medias.iloc[train_idx][cols_fold]
+        X_val = X_medias.iloc[val_idx][cols_fold]
         y_tr = y_train_full.iloc[train_idx]
         y_val = y_train_full.iloc[val_idx]
 
@@ -131,7 +133,9 @@ def main():
         X_tr_bal, y_tr_bal, use_cw = balance_data(X_tr_scaled, y_tr, bal_method)
 
         class_weight = "balanced" if use_cw else None
-        clf = LogisticRegression(max_iter=1000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight)
+        clf = LogisticRegression(
+            max_iter=1000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight
+        )
         clf.fit(X_tr_bal, y_tr_bal)
 
         y_val_pred = clf.predict(X_val_scaled)
@@ -143,9 +147,9 @@ def main():
 
     # Colunas para o modelo de teste: escolhidas com tudo até 2019
     tr = slice(None, len(X_train_full))
-    cols_to_keep = eliminar_col(X_train_full, tr, threshold)
-    X_train_i = lag_selection(X_train_full[cols_to_keep])
-    X_test_i = lag_selection(X_test[cols_to_keep])
+    cols_to_keep = eliminar_col(X_medias, tr, threshold)
+    X_train_i = X_medias.iloc[:test_index][cols_to_keep]
+    X_test_i = X_medias.loc[anos == 2020][cols_to_keep]
 
     # Treino final até 2019 e avaliação em 2020
     final_scaler = StandardScaler()
@@ -153,7 +157,9 @@ def main():
     X_train_bal, y_train_bal, use_cw_final = balance_data(X_train_scaled, y_train_full, bal_method)
 
     class_weight = "balanced" if use_cw_final else None
-    final_model = LogisticRegression(max_iter=1000, random_state=42, C=0.5, penalty="l1", solver="liblinear", class_weight=class_weight)
+    final_model = LogisticRegression(
+        max_iter=1000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight
+    )
     final_model.fit(X_train_bal, y_train_bal)
     y_test_pred = final_model.predict(X_test_scaled)
 
@@ -183,8 +189,8 @@ def main():
 
     # Retreino final com todos os dados
     tr_full = slice(None, None)
-    cols_to_keep_full = eliminar_col(X, tr_full, threshold)
-    X_full_i = lag_selection(X[cols_to_keep_full])
+    cols_to_keep_full = eliminar_col(X_medias, tr_full, threshold)
+    X_full_i = X_medias[cols_to_keep_full]
     feature_names_final = list(X_full_i.columns)
 
     deploy_scaler = StandardScaler()
@@ -192,11 +198,14 @@ def main():
     X_full_bal, y_full_bal, use_cw_deploy = balance_data(X_full_scaled, y, bal_method)
 
     class_weight = "balanced" if use_cw_deploy else None
-    deploy_model = LogisticRegression(max_iter=2000, random_state=42, C=0.5, penalty="l1", solver="liblinear", class_weight=class_weight)
+    deploy_model = LogisticRegression(
+        max_iter=2000, random_state=42, C=0.006, penalty="l2", class_weight=class_weight
+    )
     deploy_model.fit(X_full_bal, y_full_bal)
 
-    # Guardar o nomes das colunas cujos lags foram usados
-    spec = especificacao_lags(cols_to_keep_full)
+    # Guardar o nome das colunas cujos lags foram usados
+    spec_todas = especificacao_lags(X.columns)
+    spec = {nome: spec_todas[nome] for nome in feature_names_final}
     input_columns = list(dict.fromkeys(c for fontes in spec.values() for c in fontes))
     col_idx = {c: i for i, c in enumerate(input_columns)}
     feature_source_idx = [[col_idx[c] for c in fontes] for fontes in spec.values()]
