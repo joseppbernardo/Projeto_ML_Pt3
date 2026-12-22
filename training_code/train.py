@@ -24,7 +24,6 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
 )
-from sklearn.model_selection import TimeSeriesSplit
 from sklearn.preprocessing import StandardScaler
 
 from auxiliares import MVI, balance_data, lag_selection, eliminar_col, lag_de
@@ -71,7 +70,6 @@ def main():
     else:
         df = pd.read_csv(data_path)
 
-    
     df["Date"] = pd.to_datetime(df["Date"], dayfirst=False)
     df = df.sort_values(by="Date", kind="mergesort").reset_index(drop=True)
 
@@ -94,33 +92,40 @@ def main():
     X = df_modelo.drop(columns=[TARGET])
     y = df_modelo[TARGET].astype(int)
 
-    # Split temporal: 80% treino+validação / 20% teste final
-    test_index = int(len(df_modelo) * 0.8)
-    tr = slice(None, test_index)
-    X_train_full = X.iloc[tr].copy()
-    y_train_full = y.iloc[tr].copy()
-    X_test = X.iloc[test_index:].copy()
-    y_test = y.iloc[test_index:].copy()
+    # Split temporal por anos: 2013-2019 treino+validação / 2020 teste final
+    anos = df["Date"].dt.year
+    mask_train_full = anos.between(2013, 2019)
+    mask_test = anos == 2020
+
+    X_train_full = X.loc[mask_train_full].copy()
+    y_train_full = y.loc[mask_train_full].copy()
+    X_test = X.loc[mask_test].copy()
+    y_test = y.loc[mask_test].copy()
+
+    # Validação em janela expansiva: 2013-2017 -> val 2018, 2013-2018 -> val 2019
+    anos_train = anos.loc[mask_train_full].reset_index(drop=True)
+    anos_unicos = sorted(anos_train.unique())
+    folds_anuais = [
+        (np.where(anos_train < ano_val)[0], np.where(anos_train == ano_val)[0])
+        for ano_val in anos_unicos[5:]
+    ]
 
     # Parâmetros fixos
     threshold = 0.8
     mvi_method = "seasonal_average"
-    bal_method = "undersample"
+    bal_method = "None"
     nome_modelo = "Logistic Regression"
-
-    folds = TimeSeriesSplit(n_splits=3)
-
-    cols_to_keep = eliminar_col(X_train_full, tr, threshold)
-    X_train_i = lag_selection(X_train_full[cols_to_keep])
-    X_test_i = lag_selection(X_test[cols_to_keep])
 
     cv_bacc = []
     cv_f1 = []
 
-    # Um único ciclo para as folds, já que os parâmetros estão fixos
-    for train_idx, val_idx in folds.split(X_train_i):
-        X_tr = X_train_i.iloc[train_idx]
-        X_val = X_train_i.iloc[val_idx]
+    # Colunas escolhidas só com o treino de cada fold
+    for train_idx, val_idx in folds_anuais:
+        tr_fold = slice(None, len(train_idx))  # o treino são sempre as primeiras linhas
+        cols_fold = eliminar_col(X_train_full, tr_fold, threshold)
+
+        X_tr = lag_selection(X_train_full.iloc[train_idx][cols_fold])
+        X_val = lag_selection(X_train_full.iloc[val_idx][cols_fold])
         y_tr = y_train_full.iloc[train_idx]
         y_val = y_train_full.iloc[val_idx]
 
@@ -129,7 +134,7 @@ def main():
         X_tr_bal, y_tr_bal, use_cw = balance_data(X_tr_scaled, y_tr, bal_method)
 
         class_weight = "balanced" if use_cw else None
-        clf = LogisticRegression(max_iter=1000, random_state=42, C=0.76, penalty="l1", solver="liblinear", class_weight=class_weight)
+        clf = LogisticRegression(max_iter=1000, random_state=42, C=0.5, penalty="l1", solver="liblinear", class_weight=class_weight)
         clf.fit(X_tr_bal, y_tr_bal)
 
         y_val_pred = clf.predict(X_val_scaled)
@@ -139,7 +144,13 @@ def main():
     mean_cv_bacc = float(np.mean(cv_bacc))
     mean_cv_f1 = float(np.mean(cv_f1))
 
-    # Treino final nos 80% e avaliação nos últimos 20%
+    # Colunas para o modelo de teste: escolhidas com todo o 2013-2019
+    tr = slice(None, len(X_train_full))
+    cols_to_keep = eliminar_col(X_train_full, tr, threshold)
+    X_train_i = lag_selection(X_train_full[cols_to_keep])
+    X_test_i = lag_selection(X_test[cols_to_keep])
+
+    # Treino final em 2013-2019 e avaliação em 2020
     final_scaler = StandardScaler()
     X_train_scaled, X_test_scaled = MVI(X_train_i, X_test_i, mvi_method, final_scaler, df_com_season)
     X_train_bal, y_train_bal, use_cw_final = balance_data(X_train_scaled, y_train_full, bal_method)
@@ -170,7 +181,7 @@ def main():
     for key, value in resumo.items():
         print(f"{key}: {value}")
 
-    print("\nClassification Report (Teste 20%):")
+    print("\nClassification Report (Teste 2020):")
     print(classification_report(y_test, y_test_pred, zero_division=0))
 
     # Retreino final com todos os dados

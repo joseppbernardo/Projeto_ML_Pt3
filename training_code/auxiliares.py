@@ -122,7 +122,7 @@ def MVI(X_train, X_validation, mvi_method, scaler, df):
 
 
 
-def balance_data(X_train_scaled, y_train, bal_method, k_neighbors=5, random_state=42):
+def balance_data(X_train_scaled, y_train, bal_method, random_state=42):
     rng = np.random.default_rng(random_state)
     
     # Garantir que os inputs são arrays NumPy
@@ -130,72 +130,7 @@ def balance_data(X_train_scaled, y_train, bal_method, k_neighbors=5, random_stat
     y = np.asarray(y_train)
     
     classes, counts = np.unique(y, return_counts=True)
+    if bal_method =='None':
+        return X, y, True  # Retorna os dados originais e indica que class_weight deve ser usado
 
-    if bal_method == "smote":
-        max_count = np.max(counts)
-        X_resampled = [X]
-        y_resampled = [y]
-
-        for cls, count in zip(classes, counts):
-            n_to_generate = max_count - count
-            if n_to_generate <= 0:
-                continue
-
-            X_cls = X[y == cls]
-            n_samples = len(X_cls)
-            
-            # Caso exista apenas 1 amostra da classe, duplica-a
-            if n_samples == 1:
-                synthetic = np.repeat(X_cls, n_to_generate, axis=0)
-            else:
-                k = min(k_neighbors, n_samples - 1)
-                
-                # Matriz de distâncias euclidianas ao quadrado (apenas NumPy)
-                diff = X_cls[:, None, :] - X_cls[None, :, :]
-                dist_sq = np.sum(diff ** 2, axis=-1)
-                np.fill_diagonal(dist_sq, np.inf)  # Ignorar o próprio ponto
-                
-                # Índices dos k vizinhos mais próximos
-                nn_indices = np.argpartition(dist_sq, kth=k-1, axis=1)[:, :k]
-
-                # Gerar amostras sintéticas por interpolação linear
-                base_idx = rng.integers(0, n_samples, size=n_to_generate)
-                neighbor_choice = rng.integers(0, k, size=n_to_generate)
-                nn_idx = nn_indices[base_idx, neighbor_choice]
-
-                alpha = rng.random((n_to_generate, 1))
-                synthetic = X_cls[base_idx] + alpha * (X_cls[nn_idx] - X_cls[base_idx])
-
-            X_resampled.append(synthetic)
-            y_resampled.append(np.full(n_to_generate, cls, dtype=y.dtype))
-
-        X_train_final = np.vstack(X_resampled)
-        y_train_final = np.concatenate(y_resampled)
-        
-        # Baralhar os dados finais
-        perm = rng.permutation(len(y_train_final))
-        X_train_final = X_train_final[perm]
-        y_train_final = y_train_final[perm]
-        use_cw = False
-
-    elif bal_method == "undersample":
-        min_count = np.min(counts)
-        selected_indices = []
-
-        for cls in classes:
-            cls_indices = np.where(y == cls)[0]
-            chosen = rng.choice(cls_indices, size=min_count, replace=False)
-            selected_indices.append(chosen)
-
-        selected_indices = np.concatenate(selected_indices)
-        rng.shuffle(selected_indices)  # Baralhar os índices selecionados
-
-        X_train_final = X[selected_indices]
-        y_train_final = y[selected_indices]
-        use_cw = False
-
-    else:
-        X_train_final, y_train_final = X, y
-        use_cw = True
-
-    return X_train_final, y_train_final, use_cw
+   
