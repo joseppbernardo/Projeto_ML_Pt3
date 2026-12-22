@@ -6,7 +6,6 @@ a q tem melhor resultado na validação - acabou por ser a média por janela
    correr no termminal: python training_code/lags_selection.py classification_task2_train.xlsx
 """
 from pathlib import Path
-import re
 import sys
 import warnings
 
@@ -15,16 +14,16 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score
-from sklearn.model_selection import TimeSeriesSplit
 from sklearn.preprocessing import StandardScaler
 from scipy.optimize import OptimizeWarning
 
 warnings.filterwarnings("ignore", message="y_pred contains classes not in y_true")
 warnings.filterwarnings("ignore", category=pd.errors.PerformanceWarning)
 warnings.filterwarnings("ignore", category=OptimizeWarning)
+from auxiliares import fill_seasonal_average, lag_de, lag_selection
+
 CLUSTERS_DEFAULT = [0, 1, 2, 3, 4, 5]
 
-pasta_plots = Path(__file__).resolve().parent / "plots_lags"
 pasta_plots = Path(__file__).resolve().parent / "plots_lags"
 pasta_plots.mkdir(parents=True, exist_ok=True)
 
@@ -40,49 +39,31 @@ if "spatial_cluster" in df.columns:
         df[f"spatial_cluster_{cluster}"] = (cluster_vals == cluster).astype(float)
     df = df.drop(columns=["spatial_cluster"])
 
-# Folds apenas dentro das primeiras 80% das datas; os últimos 20% não são tocados
-datas = np.sort(df["Date"].unique())
-datas_treino = datas[: int(len(datas) * 0.8)]
-folds = list(TimeSeriesSplit(n_splits=5).split(datas_treino))
+# Janela expansiva: <=2017 -> val 2018, <=2018 -> val 2019; 2020 fica para teste
+anos = df["Date"].dt.year
+folds = [(anos < ano_val, anos == ano_val) for ano_val in [2018, 2019]]
 
 y = df["PN"].astype(int)
 X = df.drop(columns=["PN", "Date", "Year", "Day", "Month", "Season"], errors="ignore")
 
 
 # Preenche valores em falta com a média sazonal calculada em X_fit
-def fill_seasonal_average(X_fit, seasons_fit, X_target, seasons_target):
-    seasonal_means = X_fit.groupby(seasons_fit).mean()
-    preenchimento = seasonal_means.reindex(seasons_target)
-    preenchimento.index = X_target.index
-    return X_target.fillna(preenchimento).fillna(0.0)
-
-
-def lag_de(col):
-    m = re.search(r"_lag_?(\d+)$", col)
-    return int(m.group(1)) if m else 0
 
 
 # Candidatas: lags até K, e lag0 + médias por janela
 candidatas = {f"lags 0..{k}": X[[c for c in X.columns if lag_de(c) <= k]]
               for k in [0, 3, 7, 14, 30, 45]}
-novas = {c: X[c] for c in X.columns if lag_de(c) == 0}
-bases = sorted({re.sub(r"_lag_?\d+$", "", c) for c in X.columns if "_lag" in c})
-for base in bases:
-    for ini, fim in [(1, 7), (8, 14), (15, 30), (31, 45)]:
-        cols = [c for c in X.columns
-                if re.fullmatch(re.escape(base) + r"_lag_?\d+", c) and ini <= lag_de(c) <= fim]
-        if cols:
-            novas[f"{base}_media_{ini}_{fim}"] = X[cols].mean(axis=1)
-candidatas["médias por janela"] = pd.DataFrame(novas)
+
+candidatas["médias por janela"] = lag_selection(X)
 
 classificadores = {
-    "Logistic Regression": lambda: LogisticRegression(max_iter=5000, C=0.1, class_weight="balanced"),
+    "Logistic Regression": lambda: LogisticRegression(max_iter=5000, C=0.006,  penalty="l2", class_weight="balanced"),
 }
 
 
 def bacc(dados, criar_modelo, tr, va):
     # imputação e escala aprendidas só no treino
-    cols = dados.columns[dados[tr].isna().mean() <= 0.50]
+    cols = dados.columns[dados[tr].isna().mean() <= 0.80]
     X_tr = fill_seasonal_average(dados.loc[tr, cols], seasons[tr], dados.loc[tr, cols], seasons[tr])
     X_va = fill_seasonal_average(dados.loc[tr, cols], seasons[tr], dados.loc[va, cols], seasons[va])
     scaler = StandardScaler()
@@ -95,21 +76,20 @@ medias = pd.DataFrame(index=list(candidatas), columns=list(classificadores), dty
 erros = medias.copy()
 for nome_m, criar in classificadores.items():
     for nome_c, dados in candidatas.items():
-        scores = [bacc(dados, criar,
-                       df["Date"].isin(datas_treino[i_tr]),
-                       df["Date"].isin(datas_treino[i_va])) for i_tr, i_va in folds]
+        scores = [bacc(dados, criar, tr, va) for tr, va in folds]
         medias.loc[nome_c, nome_m] = np.mean(scores)
         erros.loc[nome_c, nome_m] = np.std(scores) / np.sqrt(len(scores))
         print(f"{nome_m} | {nome_c}: {np.mean(scores):.3f}", flush=True)
 
-# Modelo com a melhor média; nele, a opção com menos colunas a menos de 1 erro padrão
+# Modelo e opção de lags com a melhor média nos folds
 modelo_final = medias.max().idxmax()
 escolha = medias[modelo_final].idxmax()
 print(f"\nEscolha: {modelo_final} com {escolha}")
 
-tr = df["Date"].isin(datas_treino)
-valor = bacc(candidatas[escolha], classificadores[modelo_final], tr, ~tr)
-print(f"BAcc no teste final (20%): {valor:.3f}")
+tr = anos < 2020
+te = anos == 2020
+valor = bacc(candidatas[escolha], classificadores[modelo_final], tr, te)
+print(f"BAcc no teste final (2020): {valor:.3f}")
 
 ax = medias.plot.bar(yerr=erros, capsize=3, figsize=(11, 6), rot=30)
 ax.axhline(0.25, color="gray", linestyle="--")
